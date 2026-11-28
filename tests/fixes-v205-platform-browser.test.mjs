@@ -49,21 +49,37 @@ async function waitForFile(file, timeoutMs = 5000) {
   throw new Error(`Timed out waiting for ${file}`);
 }
 
-test('Bug 1a: ensureCdpRunning stops an unresponsive live CDP PID before respawning', async () => {
-  const tmpDir = makeTempHome('pplx-bug1a-');
-  let mgr = null;
-  let orphanProc = null;
-  try {
-    const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
-    const logger = new RingLogger(paths.logPath);
-    mgr = new ChromiumManager(paths, logger);
+function withLinuxDisplay(fn) {
+  const prevDisplay = process.env.DISPLAY;
+  const stubbed = process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY;
+  if (stubbed) process.env.DISPLAY = ':99';
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      if (stubbed) {
+        if (prevDisplay === undefined) delete process.env.DISPLAY;
+        else process.env.DISPLAY = prevDisplay;
+      }
+    });
+}
 
-    // Fake browser: when invoked with --hang-only, sleep without DevToolsActivePort.
-    // Otherwise start a tiny HTTP server serving /json/version and write DevToolsActivePort.
-    const nodeBin = process.execPath;
-    const fakeBrowser = writeFakeBrowser(
-      paths,
-      `#!${nodeBin}
+test('Bug 1a: ensureCdpRunning stops an unresponsive live CDP PID before respawning', async () => {
+  if (process.platform === 'win32') return;
+  await withLinuxDisplay(async () => {
+    const tmpDir = makeTempHome('pplx-bug1a-');
+    let mgr = null;
+    let orphanProc = null;
+    try {
+      const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
+      const logger = new RingLogger(paths.logPath);
+      mgr = new ChromiumManager(paths, logger);
+
+      // Fake browser: when invoked with --hang-only, sleep without DevToolsActivePort.
+      // Otherwise start a tiny HTTP server serving /json/version and write DevToolsActivePort.
+      const nodeBin = process.execPath;
+      const fakeBrowser = writeFakeBrowser(
+        paths,
+        `#!${nodeBin}
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -90,172 +106,181 @@ if (args.includes('--hang-only')) {
   process.on('SIGTERM', () => { server.close(); process.exit(0); });
 }
 `,
-    );
+      );
 
-    fs.mkdirSync(paths.profileDir, { recursive: true });
-    // Start an existing unresponsive managed browser process matching executable & profileDir
-    orphanProc = spawn(
-      fakeBrowser,
-      [`--user-data-dir=${paths.profileDir}`, '--hang-only'],
-      { stdio: 'ignore' },
-    );
-    assert.ok(orphanProc.pid, 'Expected orphan fake browser to spawn');
-    fs.writeFileSync(path.join(paths.homeDir, 'chromium-cdp.pid'), String(orphanProc.pid), {
-      mode: 0o600,
-    });
+      fs.mkdirSync(paths.profileDir, { recursive: true });
+      // Start an existing unresponsive managed browser process matching executable & profileDir
+      orphanProc = spawn(
+        fakeBrowser,
+        [`--user-data-dir=${paths.profileDir}`, '--hang-only'],
+        { stdio: 'ignore' },
+      );
+      assert.ok(orphanProc.pid, 'Expected orphan fake browser to spawn');
+      fs.writeFileSync(path.join(paths.homeDir, 'chromium-cdp.pid'), String(orphanProc.pid), {
+        mode: 0o600,
+      });
 
-    // Wait briefly so the process is fully initialized
-    await new Promise((r) => setTimeout(r, 100));
-    assert.equal(isPidAlive(orphanProc.pid), true);
+      // Wait briefly so the process is fully initialized
+      await new Promise((r) => setTimeout(r, 100));
+      assert.equal(isPidAlive(orphanProc.pid), true);
 
-    const endpoint = await mgr.ensureCdpRunning({ timeoutMs: 8000 });
-    assert.ok(endpoint.port > 0);
-    assert.equal(endpoint.wsPath, '/devtools/browser/fake');
+      const endpoint = await mgr.ensureCdpRunning({ timeoutMs: 8000 });
+      assert.ok(endpoint.port > 0);
+      assert.equal(endpoint.wsPath, '/devtools/browser/fake');
 
-    // Old unresponsive PID MUST have been terminated before respawn
-    await new Promise((r) => setTimeout(r, 150));
-    assert.equal(isPidAlive(orphanProc.pid), false, 'Old unresponsive CDP PID must be stopped');
+      // Old unresponsive PID MUST have been terminated before respawn
+      await new Promise((r) => setTimeout(r, 150));
+      assert.equal(isPidAlive(orphanProc.pid), false, 'Old unresponsive CDP PID must be stopped');
 
-    // New PID must be recorded with 0600 permissions
-    const pidFile = path.join(paths.homeDir, 'chromium-cdp.pid');
-    const newPid = Number.parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10);
-    assert.notEqual(newPid, orphanProc.pid);
-    assert.equal(isPidAlive(newPid), true);
-    if (process.platform !== 'win32') {
-      const mode = fs.statSync(pidFile).mode & 0o777;
-      assert.equal(mode, 0o600);
-    }
-
-    await mgr.stopCdp();
-    assert.equal(isPidAlive(newPid), false);
-  } finally {
-    if (orphanProc?.pid && isPidAlive(orphanProc.pid)) {
-      try {
-        process.kill(orphanProc.pid, 'SIGKILL');
-      } catch {
-        // ignore
+      // New PID must be recorded with 0600 permissions
+      const pidFile = path.join(paths.homeDir, 'chromium-cdp.pid');
+      const newPid = Number.parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10);
+      assert.notEqual(newPid, orphanProc.pid);
+      assert.equal(isPidAlive(newPid), true);
+      if (process.platform !== 'win32') {
+        const mode = fs.statSync(pidFile).mode & 0o777;
+        assert.equal(mode, 0o600);
       }
+
+      await mgr.stopCdp();
+      assert.equal(isPidAlive(newPid), false);
+    } finally {
+      if (orphanProc?.pid && isPidAlive(orphanProc.pid)) {
+        try {
+          process.kill(orphanProc.pid, 'SIGKILL');
+        } catch {
+          // ignore
+        }
+      }
+      await mgr?.stopCdp().catch(() => {});
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     }
-    await mgr?.stopCdp().catch(() => {});
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+  });
 });
 
 test('Bug 1b: ensureCdpRunning timeout kills timed-out child and cleans up pid file and stderr log', async () => {
-  const tmpDir = makeTempHome('pplx-bug1b-');
-  let mgr = null;
-  try {
-    const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
-    const logger = new RingLogger(paths.logPath);
-    mgr = new ChromiumManager(paths, logger);
+  if (process.platform === 'win32') return;
+  await withLinuxDisplay(async () => {
+    const tmpDir = makeTempHome('pplx-bug1b-');
+    let mgr = null;
+    try {
+      const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
+      const logger = new RingLogger(paths.logPath);
+      mgr = new ChromiumManager(paths, logger);
 
-    // Fake browser that never writes DevToolsActivePort
-    const pidOutFile = path.join(tmpDir, 'spawned-child.pid');
-    writeFakeBrowser(
-      paths,
-      `#!/bin/sh
+      // Fake browser that never writes DevToolsActivePort
+      const pidOutFile = path.join(tmpDir, 'spawned-child.pid');
+      writeFakeBrowser(
+        paths,
+        `#!/bin/sh
 echo $$ > "${pidOutFile}"
 sleep 30
 `,
-    );
+      );
 
-    const startupLog = path.join(paths.homeDir, 'chromium-startup.log');
-    fs.writeFileSync(startupLog, 'stale startup stderr\n', { mode: 0o600 });
+      const startupLog = path.join(paths.homeDir, 'chromium-startup.log');
+      fs.writeFileSync(startupLog, 'stale startup stderr\n', { mode: 0o600 });
 
-    await assert.rejects(
-      () => mgr.ensureCdpRunning({ timeoutMs: 450 }),
-      (err) => {
-        assert.equal(err.kind, 'browser_unavailable');
-        assert.match(err.message, /Timed out/);
-        return true;
-      },
-    );
+      await assert.rejects(
+        () => mgr.ensureCdpRunning({ timeoutMs: 450 }),
+        (err) => {
+          assert.equal(err.kind, 'browser_unavailable');
+          assert.match(err.message, /Timed out/);
+          return true;
+        },
+      );
 
-    // On a slow machine the child can be killed before its first line runs; a missing
-    // pid file then also proves it never survived the timeout.
-    if (fs.existsSync(pidOutFile)) {
-      const spawnedPid = Number.parseInt(fs.readFileSync(pidOutFile, 'utf8').trim(), 10);
-      assert.equal(isPidAlive(spawnedPid), false, 'Timed-out child must be terminated');
+      // On a slow machine the child can be killed before its first line runs; a missing
+      // pid file then also proves it never survived the timeout.
+      if (fs.existsSync(pidOutFile)) {
+        const spawnedPid = Number.parseInt(fs.readFileSync(pidOutFile, 'utf8').trim(), 10);
+        assert.equal(isPidAlive(spawnedPid), false, 'Timed-out child must be terminated');
+      }
+      assert.equal(fs.existsSync(path.join(paths.homeDir, 'chromium-cdp.pid')), false);
+      assert.equal(fs.existsSync(startupLog), false);
+    } finally {
+      await mgr?.stopCdp().catch(() => {});
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     }
-    assert.equal(fs.existsSync(path.join(paths.homeDir, 'chromium-cdp.pid')), false);
-    assert.equal(fs.existsSync(startupLog), false);
-  } finally {
-    await mgr?.stopCdp().catch(() => {});
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+  });
 });
 
 test('Bug 2: spawn ENOENT/EACCES errors and signalCode exits fail fast with typed AdapterError without crashing', async () => {
-  const tmpDir = makeTempHome('pplx-bug2-');
-  try {
-    const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
-    const logger = new RingLogger(paths.logPath);
-    const mgr = new ChromiumManager(paths, logger);
+  await withLinuxDisplay(async () => {
+    const tmpDir = makeTempHome('pplx-bug2-');
+    try {
+      const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
+      const logger = new RingLogger(paths.logPath);
+      const mgr = new ChromiumManager(paths, logger);
 
-    // Executable file exists & has +x, but points to a nonexistent shebang interpreter -> async ENOENT error event!
-    writeFakeBrowser(paths, '#!/nonexistent-interpreter-for-test/sh\nexit 0\n');
+      // Executable file exists & has +x, but points to a nonexistent shebang interpreter -> async ENOENT error event!
+      writeFakeBrowser(paths, '#!/nonexistent-interpreter-for-test/sh\nexit 0\n');
 
-    await assert.rejects(
-      () => mgr.ensureCdpRunning({ timeoutMs: 4000 }),
-      (err) => {
-        assert.equal(err.kind, 'browser_unavailable');
-        assert.match(err.message, /Failed to launch Managed Chromium/);
-        return true;
-      },
-    );
+      await assert.rejects(
+        () => mgr.ensureCdpRunning({ timeoutMs: 4000 }),
+        (err) => {
+          assert.equal(err.kind, 'browser_unavailable');
+          assert.match(err.message, /Failed to launch Managed Chromium/);
+          return true;
+        },
+      );
 
-    await assert.rejects(
-      () =>
-        mgr.launchNormalLoginAndWait({
-          input: new PassThrough(),
-          skipActivation: true,
-          checkDisplay: () => true,
-        }),
-      (err) => {
-        assert.equal(err.kind, 'browser_unavailable');
-        assert.match(err.message, /Failed to launch Managed Chromium/);
-        return true;
-      },
-    );
+      await assert.rejects(
+        () =>
+          mgr.launchNormalLoginAndWait({
+            input: new PassThrough(),
+            skipActivation: true,
+            checkDisplay: () => true,
+          }),
+        (err) => {
+          assert.equal(err.kind, 'browser_unavailable');
+          assert.match(err.message, /Failed to launch Managed Chromium/);
+          return true;
+        },
+      );
 
-    // Signal-killed browser during startup must fail fast via signalCode
-    writeFakeBrowser(paths, '#!/bin/sh\nkill -KILL $$\n');
-    await assert.rejects(
-      () => mgr.ensureCdpRunning({ timeoutMs: 4000 }),
-      (err) => {
-        assert.equal(err.kind, 'browser_unavailable');
-        assert.match(err.message, /signal SIGKILL/);
-        return true;
-      },
-    );
+      // Signal-killed browser during startup must fail fast via signalCode (POSIX shebang)
+      if (process.platform !== 'win32') {
+        writeFakeBrowser(paths, '#!/bin/sh\nkill -KILL $$\n');
+        await assert.rejects(
+          () => mgr.ensureCdpRunning({ timeoutMs: 4000 }),
+          (err) => {
+            assert.equal(err.kind, 'browser_unavailable');
+            assert.match(err.message, /signal SIGKILL/);
+            return true;
+          },
+        );
+      }
 
-    // buildEarlyExitError handles signalCode directly
-    const sigErr = buildEarlyExitError(null, '', 'SIGABRT');
-    assert.equal(sigErr.kind, 'browser_unavailable');
-    assert.match(sigErr.message, /signal SIGABRT/);
+      // buildEarlyExitError handles signalCode directly
+      const sigErr = buildEarlyExitError(null, '', 'SIGABRT');
+      assert.equal(sigErr.kind, 'browser_unavailable');
+      assert.match(sigErr.message, /signal SIGABRT/);
 
-    // DaemonClient autostart fails fast on early exit without unhandled 'error'
-    const badCliClient = new DaemonClient({
-      paths,
-      cliEntryPath: path.join(tmpDir, 'does-not-exist-cli.js'),
-      connectTimeoutMs: 4000,
-    });
-    const started = Date.now();
-    await assert.rejects(
-      () => badCliClient.connect({ autostart: true }),
-      (err) => {
-        assert.equal(err.kind, 'browser_unavailable');
-        return true;
-      },
-    );
-    assert.ok(Date.now() - started < 3000, 'DaemonClient autostart should fail fast on dead child');
-    badCliClient.close();
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+      // DaemonClient autostart fails fast on early exit without unhandled 'error'
+      const badCliClient = new DaemonClient({
+        paths,
+        cliEntryPath: path.join(tmpDir, 'does-not-exist-cli.js'),
+        connectTimeoutMs: 4000,
+      });
+      const started = Date.now();
+      await assert.rejects(
+        () => badCliClient.connect({ autostart: true }),
+        (err) => {
+          assert.equal(err.kind, 'browser_unavailable');
+          return true;
+        },
+      );
+      assert.ok(Date.now() - started < 3000, 'DaemonClient autostart should fail fast on dead child');
+      badCliClient.close();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 test('Bug 3: launchNormalLoginAndWait attaches to an already-running manual-login browser instead of spawning a second one', async () => {
+  if (process.platform === 'win32') return;
   const tmpDir = makeTempHome('pplx-bug3-');
   let firstProc = null;
   try {

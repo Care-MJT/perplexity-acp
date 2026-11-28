@@ -512,15 +512,19 @@ test('R1-7: if one clone throws on innerText inside the batch, others still rend
 // R1-8: Active streaming turns are not mislabeled as 'unresolved'
 // ===========================================================================
 test('R1-8: daemon session_status excludes activePrompts from otherPendingCount and reports otherActiveCount/activePrompt', async (t) => {
-  const dir = tempDir(t, 'pplx-v206-r2-daemon-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pplx-v206-r2-daemon-'));
   const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: dir });
   const daemon = new PerplexityDaemon({ paths, version: '2.0.5' });
   const client = new DaemonClient({ paths, checkVersion: false });
-  await daemon.start();
   t.after(async () => {
-    client.close();
-    await daemon.stop({ stopBrowser: false });
+    try {
+      client.close();
+      await daemon.stop({ stopBrowser: false });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
+  await daemon.start();
 
   const now = Date.now();
   const makePending = (turnId, startedAt) => ({
@@ -723,11 +727,17 @@ test('R1-8: CLI status and offline doctor soften pending wording when turns may 
 // R1-9: Fetch.getRequestPostData removed; postDataEntries & missing-body warning
 // ===========================================================================
 function createFetchTestClient(t, sendHandler) {
-  const dir = tempDir(t, 'pplx-v206-r2-fetch-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pplx-v206-r2-fetch-'));
   const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: dir });
   const logger = new RingLogger(paths.logPath);
   const store = new StateStore(paths.dbPath, { logger });
-  t.after(() => store.close());
+  t.after(() => {
+    try {
+      store.close();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   const sent = [];
   const cdp = {

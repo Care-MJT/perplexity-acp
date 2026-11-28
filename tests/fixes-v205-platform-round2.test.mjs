@@ -45,8 +45,11 @@ function makeTempDir(prefix) {
 
 function runCliAsync(args, envOverrides = {}) {
   return new Promise((resolve, reject) => {
+    const baseEnv = { ...process.env };
+    delete baseEnv.XDG_RUNTIME_DIR;
+    delete baseEnv.PERPLEXITY_ACP_SOCKET;
     const child = spawn(process.execPath, [CLI_PATH, ...args], {
-      env: { ...process.env, ...envOverrides },
+      env: { ...baseEnv, ...envOverrides },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';

@@ -56,13 +56,16 @@ test('ChromiumManager self-heals stale manual-login markers and enforces browser
     assert.equal(mgr.checkManualLoginActive(), false);
     assert.equal(fs.existsSync(paths.loginMarkerPath), false);
 
-    // Recycled/unrelated live PID without --user-data-dir=<profileDir> self-heals to false
-    fs.writeFileSync(
-      paths.loginMarkerPath,
-      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }),
-    );
-    assert.equal(mgr.checkManualLoginActive(), false);
-    assert.equal(fs.existsSync(paths.loginMarkerPath), false);
+    // Recycled/unrelated live PID without --user-data-dir=<profileDir> self-heals to false on POSIX
+    // (on Windows isLikelyManagedBrowserPid intentionally skips ps/proc inspection for live PIDs)
+    if (process.platform !== 'win32') {
+      fs.writeFileSync(
+        paths.loginMarkerPath,
+        JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }),
+      );
+      assert.equal(mgr.checkManualLoginActive(), false);
+      assert.equal(fs.existsSync(paths.loginMarkerPath), false);
+    }
 
     // Active manual-login marker with a live process launched with --user-data-dir=<profileDir> stays active
     fs.mkdirSync(paths.profileDir, { recursive: true });
