@@ -1,0 +1,71 @@
+name: Bug report
+description: Report an error, broken stream, login problem, or UI mismatch.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please run `perplexity-acp doctor --bundle` and paste the output below. It strips prompts, answers, cookies, tokens, and email addresses.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what you tried and what went wrong.
+      placeholder: I sent a prompt with Deep Research turned on and got a pending turn error.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Short steps we can follow to trigger the bug.
+      placeholder: |
+        1. Open a Perplexity thread in T3 Code
+        2. Pick Thinking On and Search mode
+        3. Send a prompt and click Stop
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux (X11)
+        - Linux (Wayland)
+        - Windows
+    validations:
+      required: true
+
+  - type: input
+    id: t3-version
+    attributes:
+      label: ACP client and version
+      description: Which client are you using?
+      placeholder: T3 Code 0.1.x (or Zed)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: browser-mode
+    attributes:
+      label: Browser mode
+      options:
+        - Headless (config headless on)
+        - Headed minimized (default)
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor-bundle
+    attributes:
+      label: Redacted doctor bundle
+      description: Run `perplexity-acp doctor --bundle` in a terminal and paste the JSON here.
+      render: json
+    validations:
+      required: true

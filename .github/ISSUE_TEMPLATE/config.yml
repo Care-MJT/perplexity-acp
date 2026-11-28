@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Known issues and quick fixes
+    url: https://github.com/Care-MJT/perplexity-acp/blob/main/docs/KNOWN-ISSUES.md
+    about: Check quick fixes for Cloudflare, Linux libs, and stuck turns first.
+  - name: Questions and chat
+    url: https://github.com/Care-MJT/perplexity-acp/discussions
+    about: Ask setup questions, share tips, or talk about new ideas.
+  - name: Report a safety bug
+    url: https://github.com/Care-MJT/perplexity-acp/security/advisories/new
+    about: Send safety bugs in private instead of opening a public issue.

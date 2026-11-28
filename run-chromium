@@ -1,0 +1,84 @@
+#!/bin/sh
+# Backwards-compatible launcher shim for T3 Code / ACP configurations
+# pointing at `<repo>/run-chromium`. Resilient to macOS LaunchServices stripped PATH.
+set -eu
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+CLI="$SCRIPT_DIR/dist/cli.js"
+
+# Probe common Node.js install locations when launched from GUI apps with stripped PATH
+is_node_supported() {
+  "$1" -e '
+    const [maj, min] = process.versions.node.split(".").map(Number);
+    process.exit(maj > 22 || (maj === 22 && min >= 5) ? 0 : 1);
+  ' >/dev/null 2>&1
+}
+
+NODE_BIN=""
+for candidate in \
+  "$(command -v node 2>/dev/null || true)" \
+  "/opt/homebrew/bin/node" \
+  "/usr/local/bin/node" \
+  "${HOME:-}/.volta/bin/node" \
+  "${HOME:-}/.fnm/current/bin/node"
+do
+  if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+    if is_node_supported "$candidate"; then
+      NODE_BIN="$candidate"
+      break
+    fi
+  fi
+done
+
+find_nvm_node() {
+  nvm_root="${HOME:-}/.nvm/versions/node"
+  [ -d "$nvm_root" ] || return 0
+  if printf '' | sort -Vr >/dev/null 2>&1; then
+    nvm_sort_flag="-Vr"
+  else
+    nvm_sort_flag="-r"
+  fi
+  (ls -1 "$nvm_root" 2>/dev/null || true) | sort "$nvm_sort_flag" | while IFS= read -r nvm_ver; do
+    [ -n "$nvm_ver" ] || continue
+    nvm_node="$nvm_root/$nvm_ver/bin/node"
+    if [ -x "$nvm_node" ] && is_node_supported "$nvm_node"; then
+      printf '%s\n' "$nvm_node"
+      break
+    fi
+  done
+}
+
+if [ -z "$NODE_BIN" ]; then
+  NODE_BIN="$(find_nvm_node || true)"
+fi
+
+if [ -z "$NODE_BIN" ]; then
+  for fallback in \
+    "$(command -v node 2>/dev/null || true)" \
+    "/opt/homebrew/bin/node" \
+    "/usr/local/bin/node"
+  do
+    if [ -n "$fallback" ] && [ -x "$fallback" ]; then
+      NODE_BIN="$fallback"
+      break
+    fi
+  done
+fi
+
+if [ -z "$NODE_BIN" ]; then
+  echo "perplexity-acp: Node.js >= 22.5.0 not found. Install via 'brew install node' or 'nvm install 22'." >&2
+  exit 1
+fi
+
+NODE_DIR="$(dirname -- "$NODE_BIN")"
+case "${PATH:-}" in
+  "$NODE_DIR"|"$NODE_DIR":*) ;;
+  "") PATH="$NODE_DIR:/usr/bin:/bin"; export PATH ;;
+  *) PATH="$NODE_DIR:$PATH"; export PATH ;;
+esac
+
+if [ ! -f "$CLI" ]; then
+  (cd "$SCRIPT_DIR" && npm run build >/dev/null 2>&1)
+fi
+
+exec "$NODE_BIN" "$CLI" "$@"

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://cdn.agentclientprotocol.com/registry/v1/agent.schema.json",
+  "id": "perplexity",
+  "name": "Perplexity",
+  "version": "2.0.7",
+  "description": "Web-grounded Perplexity Search, Deep Research, and multi-model Thinking inside T3 Code using your existing Perplexity subscription.",
+  "repository": "https://github.com/Care-MJT/perplexity-acp",
+  "authors": ["Perplexity ACP Contributors"],
+  "license": "MIT",
+  "icon": "./assets/perplexity.svg",
+  "distribution": {
+    "npx": {
+      "package": "perplexity-acp@2.0.7",
+      "args": ["serve"]
+    }
+  }
+}

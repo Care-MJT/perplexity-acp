@@ -1,0 +1,32 @@
+# Perplexity ACP
+
+> Free, open-source ACP server that connects T3 Code and other ACP apps to Perplexity Search, Deep Research, and Thinking. It uses your own Perplexity plan inside a local Managed Chromium browser, with no paid API key needed.
+
+## Facts
+
+- Version: 2.0.7 (MIT license)
+- Runtime: Node.js 22.5 or newer (TypeScript, built-in `WebSocket` and `node:sqlite`, no Python)
+- Systems: macOS verified, Linux desktop supported, Windows experimental
+- Scope: Read-only web search, Deep Research, file review, and saved downloads. Never edits project files or runs shell commands.
+- Safety: Cookies stay inside a private `0700` browser profile. Local sockets use `0700` user folders. Uploads stay inside `~/.t3/userdata/attachments/`. Logs strip prompts, answers, cookies, tokens, signed links, and emails.
+
+## Quick install
+
+macOS and Linux:
+`git clone https://github.com/Care-MJT/perplexity-acp.git && cd perplexity-acp && ./scripts/install.sh`
+
+Windows (PowerShell):
+`git clone https://github.com/Care-MJT/perplexity-acp.git; cd perplexity-acp; npm install; npm run build; npm link; perplexity-acp setup`
+
+Add to T3 Code (Settings, Providers, Local ACP command):
+- Name: `Perplexity`
+- Command: `<repo>/run-chromium` on macOS or Linux, or `perplexity-acp` on Windows
+
+## Docs
+
+- [README](https://github.com/Care-MJT/perplexity-acp/blob/main/README.md): Overview, system table, quick start, and FAQ
+- [User guide](https://github.com/Care-MJT/perplexity-acp/blob/main/docs/USER-GUIDE.md): Full install, sign-in, headless mode, files, commands, and settings
+- [Known issues](https://github.com/Care-MJT/perplexity-acp/blob/main/docs/KNOWN-ISSUES.md): Fixes for Cloudflare, Linux libs, pending turns, and Windows limits
+- [Changelog](https://github.com/Care-MJT/perplexity-acp/blob/main/CHANGELOG.md): Notes for v2.0.2 to v2.0.7
+- [Security](https://github.com/Care-MJT/perplexity-acp/blob/main/SECURITY.md): Safety rules and how to report bugs
+- [Contributing](https://github.com/Care-MJT/perplexity-acp/blob/main/CONTRIBUTING.md): Dev setup and 598 offline tests

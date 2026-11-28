@@ -1,0 +1,6 @@
+{
+  "source": "Clean monochrome currentColor vector reconstruction of Perplexity's geometric mark (derived from https://www.perplexity.ai/favicon.svg)",
+  "viewBox": "0 0 24 24",
+  "usage": "Perplexity brand identification for ACP Registry clients (transparent background, light/dark theme adaptive via currentColor); brand ownership remains with Perplexity.",
+  "status": "Ready for ACP Registry submission. Note: T3 Code local ACP instances (source: 'local') currently display T3's default generic ACP badge until installed from the ACP Registry."
+}

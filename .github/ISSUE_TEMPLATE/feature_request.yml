@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement to setup, T3 Code controls, or CLI commands.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the task that feels slow, missing, or hard today.
+      placeholder: I want to switch Perplexity Spaces per T3 thread.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed change
+      description: Share how you expect it to work in T3 Code or the CLI.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope-check
+    attributes:
+      label: Scope check
+      options:
+        - label: This stays within read-only web research and does not bypass Cloudflare, CAPTCHAs, or account limits.
+          required: true

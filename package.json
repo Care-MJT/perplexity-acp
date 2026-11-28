@@ -1,0 +1,61 @@
+{
+  "name": "perplexity-acp",
+  "version": "2.0.7",
+  "description": "Perplexity Search and Deep Research ACP agent for T3 Code using your existing Perplexity plan via Managed Chromium",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/Care-MJT/perplexity-acp#readme",
+  "bugs": {
+    "url": "https://github.com/Care-MJT/perplexity-acp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Care-MJT/perplexity-acp.git"
+  },
+  "bin": {
+    "perplexity-acp": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets/perplexity.svg",
+    "registry/agent.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc && node -e \"import('node:fs').then(fs => fs.chmodSync('dist/cli.js', 0o755))\"",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check": "npm run typecheck && npm test",
+    "setup": "node dist/cli.js setup",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "2.7.0",
+    "playwright-core": "1.65.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "acp",
+    "agent-client-protocol",
+    "perplexity",
+    "perplexity-ai",
+    "t3-code",
+    "t3code",
+    "deep-research",
+    "research-agent",
+    "ai-agent",
+    "chromium",
+    "cdp",
+    "playwright",
+    "local-first"
+  ]
+}

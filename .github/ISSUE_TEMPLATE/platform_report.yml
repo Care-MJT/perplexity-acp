@@ -1,0 +1,53 @@
+name: Platform test report
+description: Share how Perplexity ACP runs on Linux, Windows, macOS, or another ACP client.
+title: "[Platform]: "
+labels: ["platform-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing Perplexity ACP on your setup. Your report helps keep the platform support table accurate.
+
+  - type: input
+    id: os-details
+    attributes:
+      label: OS and architecture
+      placeholder: Ubuntu 24.04 x64 (Wayland), Windows 11 x64, or macOS 15 arm64
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      placeholder: v22.14.0
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: ACP client
+      placeholder: T3 Code 0.1.x or Zed
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checks completed
+      options:
+        - label: npm run check passed (598 tests)
+        - label: perplexity-acp login signed in cleanly
+        - label: perplexity-acp doctor showed 6/6 web contract checks passed
+        - label: Streaming answer with inline citations worked in chat
+        - label: File upload or generated file download worked
+        - label: Headless mode worked (optional)
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes or rough edges
+      description: Share anything that needed a workaround, plus `perplexity-acp doctor --bundle` if helpful.
+    validations:
+      required: true

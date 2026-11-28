@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-label="Perplexity">
+  <path d="M12 2.5v19"/>
+  <path d="M12 9L6.5 3.5V9"/>
+  <path d="M12 9L17.5 3.5V9"/>
+  <path d="M6.5 15.5H3.5V9h17v6.5h-3"/>
+  <path d="M12 9L6.5 14.5v6L12 15.5l5.5 5v-6L12 9z"/>
+</svg>
