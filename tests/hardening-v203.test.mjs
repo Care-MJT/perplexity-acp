@@ -218,6 +218,8 @@ test('P0-2 / P1-4: buffered newlines during grace period do NOT kill login brows
     assert.equal(checkDisplaySession({ platform: 'linux', env: {} }), false);
     assert.equal(checkDisplaySession({ platform: 'linux', env: { DISPLAY: ':0' } }), true);
 
+    if (process.platform === 'win32') return;
+
     // Create a fake long-lived "browser" script inside <home>/browsers
     const fakeBrowser = path.join(paths.browsersDir, 'chromium-fake', 'chrome');
     fs.mkdirSync(path.dirname(fakeBrowser), { recursive: true });

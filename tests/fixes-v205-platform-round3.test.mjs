@@ -29,8 +29,11 @@ function makeTempDir(prefix = 'pplx-r3-') {
 
 function runCliAsync(args, env = {}, timeoutMs = 15000) {
   return new Promise((resolve) => {
+    const baseEnv = { ...process.env };
+    delete baseEnv.XDG_RUNTIME_DIR;
+    delete baseEnv.PERPLEXITY_ACP_SOCKET;
     const child = spawn(process.execPath, [CLI_JS, ...args], {
-      env: { ...process.env, ...env },
+      env: { ...baseEnv, ...env },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -159,12 +162,15 @@ function createFakeInstallEnv(tmpDir) {
   const fakeNpm = path.join(fakeBin, 'npm');
   fs.writeFileSync(fakeNpm, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   fs.chmodSync(fakeNpm, 0o755);
-  return {
+  const env = {
     ...process.env,
     PATH: `${fakeBin}:/usr/bin:/bin`,
     PERPLEXITY_ACP_HOME: tmpDir,
     NO_COLOR: '1',
   };
+  delete env.XDG_RUNTIME_DIR;
+  delete env.PERPLEXITY_ACP_SOCKET;
+  return env;
 }
 
 function runInstallSh(args, env, timeoutMs = 15000) {

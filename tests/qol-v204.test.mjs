@@ -73,6 +73,7 @@ test('QoL #1: download progress reporter collapses Playwright lines into quiet m
 });
 
 test('QoL #2: single-key raw TTY controls support Q cancel and D done while ignoring grace-period noise', async () => {
+  if (process.platform === 'win32') return;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pplx-raw-tty-test-'));
   try {
     const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: tmpDir });
@@ -133,12 +134,13 @@ test('QoL #3 & #5: T3 command resolver, PATH shadow detector, and human doctor/s
     const dirB = path.join(tmpDir, 'binB');
     fs.mkdirSync(dirA, { recursive: true });
     fs.mkdirSync(dirB, { recursive: true });
-    const binA = path.join(dirA, 'perplexity-acp');
-    const binB = path.join(dirB, 'perplexity-acp');
-    fs.writeFileSync(binA, '#!/bin/sh\n', { mode: 0o755 });
-    fs.writeFileSync(binB, '#!/bin/sh\n', { mode: 0o755 });
+    const binName = process.platform === 'win32' ? 'perplexity-acp.cmd' : 'perplexity-acp';
+    const binA = path.join(dirA, binName);
+    const binB = path.join(dirB, binName);
+    fs.writeFileSync(binA, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n', { mode: 0o755 });
+    fs.writeFileSync(binB, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n', { mode: 0o755 });
 
-    const shadow = detectShadowedInstall({ PATH: `${dirA}:${dirB}` }, 'darwin');
+    const shadow = detectShadowedInstall({ PATH: `${dirA}${path.delimiter}${dirB}` }, process.platform);
     assert.equal(shadow.primary, binA);
     assert.equal(shadow.shadowed.length, 1);
     assert.equal(shadow.shadowed[0].entryPath, binB);

@@ -35,10 +35,17 @@ function makeTempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
+function buildIsolatedCliEnv(overrides = {}) {
+  const env = { ...process.env };
+  delete env.XDG_RUNTIME_DIR;
+  delete env.PERPLEXITY_ACP_SOCKET;
+  return { ...env, ...overrides };
+}
+
 function runCliSync(args, env = {}) {
   return execFileSync(process.execPath, [CLI_PATH, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, ...env },
+    env: buildIsolatedCliEnv(env),
     timeout: 8000,
   });
 }
@@ -46,7 +53,7 @@ function runCliSync(args, env = {}) {
 async function runCliAsync(args, env = {}) {
   const { stdout } = await execFileAsync(process.execPath, [CLI_PATH, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, ...env },
+    env: buildIsolatedCliEnv(env),
     timeout: 8000,
   });
   return stdout;
@@ -101,8 +108,9 @@ test('Bug 4: socket lives inside 0700 per-user dir under macOS sun_path limit; u
     // Legacy flat socket discovery & shutdown migration
     const legacyHome = makeTempDir('pplx-bug4-legacy-');
     try {
-      const legacyPaths = getRuntimePaths({ PERPLEXITY_ACP_HOME: legacyHome });
-      const legacySocket = resolveLegacySocketPath(legacyHome);
+      const legacyEnv = { PERPLEXITY_ACP_HOME: legacyHome };
+      const legacyPaths = getRuntimePaths(legacyEnv);
+      const legacySocket = resolveLegacySocketPath(legacyHome, legacyEnv);
       assert.ok(legacySocket && legacySocket.endsWith('.sock'));
 
       // Start a mock pre-v2.0.5 daemon listening on the legacy flat socket path
@@ -335,13 +343,15 @@ test('Bug 7 & 18: run-chromium and install.sh handle spaces in HOME for nvm and 
     assert.deepEqual(parsedA.argv, ['--test-arg']);
 
     // Case B (Bug 18 + Bug 7): Test find_nvm_node() + PATH prepend from BOTH run-chromium and install.sh
-    // under sh, bash, zsh (and dash if available) with spaces in HOME and multiple nvm versions.
-    const shells = ['sh', 'bash', 'zsh'];
-    try {
-      execFileSync('sh', ['-c', 'command -v dash'], { stdio: 'ignore' });
-      shells.push('dash');
-    } catch {
-      // dash optional
+    // under sh, bash (and zsh/dash when installed) with spaces in HOME and multiple nvm versions.
+    const shells = ['sh', 'bash'];
+    for (const optionalShell of ['zsh', 'dash']) {
+      try {
+        execFileSync('sh', ['-c', `command -v ${optionalShell}`], { stdio: 'ignore' });
+        shells.push(optionalShell);
+      } catch {
+        // optional shell not installed
+      }
     }
 
     const installSrc = fs.readFileSync(INSTALL_SH_PATH, 'utf8');
@@ -487,7 +497,7 @@ test('Bug 9: version-skew detection restarts idle mismatched daemon, warns when 
     const isolatedCli = path.join(tmpDir, 'isolated-cli.mjs');
     fs.writeFileSync(
       isolatedCli,
-      `process.env.PERPLEXITY_ACP_HOME = ${JSON.stringify(tmpDir)};\nawait import(${JSON.stringify(`file://${CLI_PATH}`)});\n`,
+      `import { pathToFileURL } from 'node:url';\nprocess.env.PERPLEXITY_ACP_HOME = ${JSON.stringify(tmpDir)};\ndelete process.env.XDG_RUNTIME_DIR;\ndelete process.env.PERPLEXITY_ACP_SOCKET;\nawait import(pathToFileURL(${JSON.stringify(CLI_PATH)}).href);\n`,
     );
 
     oldDaemon.activePrompts.clear();

@@ -574,9 +574,15 @@ function makeSessionRecord(id, { now, pending = null, webUrl = null }) {
 }
 
 test('G1: StateStore countPending() and listPendingSessions(limit=5) find stale rows beyond listSessions 200 cap without leaking prompt text', (t) => {
-  const dir = tempDir(t, 'pplx-v206-store-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pplx-v206-store-'));
   const store = new StateStore(path.join(dir, 'state.sqlite'));
-  t.after(() => store.close());
+  t.after(() => {
+    try {
+      store.close();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   const now = Date.now();
   const twoDaysAgo = now - 2 * 24 * 60 * 60 * 1000;
@@ -645,15 +651,19 @@ test('G1: StateStore countPending() and listPendingSessions(limit=5) find stale 
 });
 
 test('G2: Daemon doctor & session_status report pending turns safely with zero prompt/URL leak; formatters render CLI hints', async (t) => {
-  const dir = tempDir(t, 'pplx-v206-daemon-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pplx-v206-daemon-'));
   const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: dir });
   const daemon = new PerplexityDaemon({ paths, version: '2.0.5' });
   const client = new DaemonClient({ paths, checkVersion: false });
-  await daemon.start();
   t.after(async () => {
-    client.close();
-    await daemon.stop({ stopBrowser: false });
+    try {
+      client.close();
+      await daemon.stop({ stopBrowser: false });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
+  await daemon.start();
 
   const now = Date.now();
   const oneDayAgo = now - 25 * 60 * 60 * 1000;
@@ -812,11 +822,17 @@ test('G3: CLI doctor --bundle --offline emits valid JSON with pending summary an
 // Scope H: CDP Fetch rewrite hardening
 // ===========================================================================
 function createFetchTestClient(t, sendHandler) {
-  const dir = tempDir(t, 'pplx-v206-fetch-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pplx-v206-fetch-'));
   const paths = getRuntimePaths({ PERPLEXITY_ACP_HOME: dir });
   const logger = new RingLogger(paths.logPath);
   const store = new StateStore(paths.dbPath, { logger });
-  t.after(() => store.close());
+  t.after(() => {
+    try {
+      store.close();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   const listeners = new Map();
   let disconnectCb = null;
