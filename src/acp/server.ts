@@ -26,7 +26,7 @@ import {
   suggestSlashCommand,
   unwrapT3UserRequest,
 } from './commands.js';
-import { buildConfigOptions } from './config-options.js';
+import { buildConfigOptions, buildModelState } from './config-options.js';
 
 export interface AcpServerOptions {
   paths?: RuntimePaths;
@@ -237,22 +237,21 @@ export function createPerplexityAcpBuilder(deps: {
           const probed = await runCachedProbe();
           const defaultModel = probed.catalog.models[0];
           const anyToggleable = probed.catalog.models.some((m) => m.thinking.toggleable);
-          const configOptions = buildConfigOptions(
-            {
-              modelId: defaultModel?.id || 'best',
-              thinking: anyToggleable
-                ? defaultModel?.thinking.defaultOn
-                  ? 'on'
-                  : 'off'
-                : 'auto',
-              searchMode: 'search',
-              citations: 'inline',
-            },
-            probed.catalog,
-          );
+          const probeSession = {
+            modelId: defaultModel?.id || 'best',
+            thinking: anyToggleable
+              ? defaultModel?.thinking.defaultOn
+                ? ('on' as const)
+                : ('off' as const)
+              : ('auto' as const),
+            searchMode: 'search' as const,
+            citations: 'inline' as const,
+          };
+          const configOptions = buildConfigOptions(probeSession, probed.catalog);
+          const models = buildModelState(probeSession, probed.catalog);
           const disposableId = `probe-${Date.now()}`;
           await emitAvailableCommands(client, disposableId);
-          return { sessionId: disposableId, configOptions };
+          return { sessionId: disposableId, configOptions, models } as acp.NewSessionResponse;
         }
 
         const res = await deps.daemon.call<{
@@ -262,12 +261,14 @@ export function createPerplexityAcpBuilder(deps: {
         }>('session_new', { cwd: ctx.params.cwd, passive: false });
 
         const configOptions = await emitConfigOptions(client, res.sessionId, res.session, res.catalog);
+        const models = buildModelState(res.session, res.catalog);
         await emitAvailableCommands(client, res.sessionId);
 
         return {
           sessionId: res.sessionId,
           configOptions,
-        };
+          models,
+        } as acp.NewSessionResponse;
       }),
     )
     .onRequest(
@@ -315,12 +316,14 @@ export function createPerplexityAcpBuilder(deps: {
           res.session,
           res.catalog,
         );
+        const models = buildModelState(res.session, res.catalog);
         await emitAvailableCommands(client, ctx.params.sessionId);
 
         return {
           configOptions,
+          models,
           ...(res.session.webUrl ? { _meta: { webUrl: res.session.webUrl } } : {}),
-        };
+        } as acp.LoadSessionResponse;
       }),
     )
     .onRequest(

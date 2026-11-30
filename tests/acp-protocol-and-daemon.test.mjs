@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { preparePromptInput } from '../dist/acp/attachments.js';
 import { parseSlashCommand } from '../dist/acp/commands.js';
-import { buildConfigOptions, resolveCatalogModel } from '../dist/acp/config-options.js';
+import { buildConfigOptions, buildModelState, resolveCatalogModel } from '../dist/acp/config-options.js';
 import { getRuntimePaths } from '../dist/config/paths.js';
 import { DaemonClient } from '../dist/daemon/client.js';
 import { PerplexityDaemon } from '../dist/daemon/server.js';
@@ -95,6 +95,22 @@ test('buildConfigOptions exposes model, thinking (toggleable vs auto), search_mo
   assert.equal(toggleableOpts[1].options.length, 2);
   assert.equal(toggleableOpts[2].currentValue, 'deep_research');
   assert.equal(toggleableOpts[3].currentValue, 'footer');
+  assert.equal(toggleableOpts[3].category, 'other');
+
+  const modelState = buildModelState({ modelId: 'sonar_auto', thinking: 'off' }, catalog);
+  assert.equal(modelState.currentModelId, 'sonar_auto');
+  assert.equal(modelState.availableModels.length, 2);
+  assert.deepEqual(modelState.availableModels[0]._meta, {
+    supportsReasoningEffort: true,
+    reasoningEffort: 'on',
+    reasoningEfforts: [
+      { value: 'on', label: 'On' },
+      { value: 'off', label: 'Off' },
+    ],
+  });
+  assert.deepEqual(modelState.availableModels[1]._meta, {
+    supportsReasoningEffort: false,
+  });
 
   // Mixed catalog with at least one toggleable model keeps Thinking on/off visible even on Best
   const mixedDefaultOpts = buildConfigOptions(

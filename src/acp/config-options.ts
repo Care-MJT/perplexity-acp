@@ -95,7 +95,7 @@ export function buildConfigOptions(
       id: 'citations',
       name: 'Citations',
       description: 'How Perplexity web sources are rendered in Markdown replies',
-      category: 'model_config',
+      category: 'other',
       type: 'select',
       currentValue: citations,
       options: [
@@ -105,6 +105,68 @@ export function buildConfigOptions(
       ],
     },
   ];
+}
+
+export interface AcpModelInfo {
+  modelId: string;
+  name: string;
+  description?: string | null;
+  _meta?: Record<string, unknown>;
+}
+
+export interface AcpModelState {
+  currentModelId: string;
+  availableModels: AcpModelInfo[];
+}
+
+/**
+ * Builds ACP `SessionModelState` with per-model reasoning-effort metadata so
+ * ACP hosts (such as T3 Code 0.1.11+) that scope `thought_level` options
+ * per-model expose Thinking On/Off across every toggleable Perplexity model
+ * from a single initial probe.
+ */
+export function buildModelState(
+  session: Pick<SessionRecord, 'modelId' | 'thinking'>,
+  catalog: CatalogSnapshot,
+): AcpModelState {
+  const models = catalog.models.length > 0 ? catalog.models : [
+    {
+      id: 'auto',
+      label: 'Best (Perplexity Auto)',
+      thinking: {
+        toggleable: false,
+        defaultOn: false,
+        basePreference: null,
+        reasoningPreference: null,
+      },
+    },
+  ];
+  const activeModel = resolveCatalogModel(models, session.modelId) || models[0]!;
+  return {
+    currentModelId: activeModel.id,
+    availableModels: models.map((m) => ({
+      modelId: m.id,
+      name: m.label,
+      description: m.description ?? null,
+      _meta: m.thinking.toggleable
+        ? {
+            supportsReasoningEffort: true,
+            reasoningEffort:
+              m.id === activeModel.id && (session.thinking === 'on' || session.thinking === 'off')
+                ? session.thinking
+                : m.thinking.defaultOn
+                  ? 'on'
+                  : 'off',
+            reasoningEfforts: [
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ],
+          }
+        : {
+            supportsReasoningEffort: false,
+          },
+    })),
+  };
 }
 
 export function normalizeThinkingForModel(
