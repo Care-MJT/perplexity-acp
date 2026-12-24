@@ -14,9 +14,9 @@ const require = createRequire(import.meta.url);
 function getPackageVersion(): string {
   try {
     const pkg = require('../package.json') as { version?: string };
-    return pkg.version || '2.0.7';
+    return pkg.version || '2.0.8';
   } catch {
-    return '2.0.7';
+    return '2.0.8';
   }
 }
 

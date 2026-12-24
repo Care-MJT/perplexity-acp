@@ -6,8 +6,8 @@ Security fixes go to the latest `2.0.x` release on `main`.
 
 | Version | Supported |
 |---|---|
-| `2.0.7` | Yes |
-| `< 2.0.7` | No (update to `2.0.7`) |
+| `2.0.8` | Yes |
+| `< 2.0.8` | No (update to `2.0.8`) |
 
 ## How to report a bug
 

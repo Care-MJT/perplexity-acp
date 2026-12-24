@@ -2,6 +2,12 @@
 
 All main changes to Perplexity ACP are listed below.
 
+## v2.0.8 (2026-12-24)
+
+- Kept Citations shared across models and advertised per-model Thinking for T3 Code 0.1.11+ (`33a0778`).
+- Updated `@agentclientprotocol/sdk` from `2.7.0` to `2.15.0` (#1, #9), `playwright-core` from `1.65.1` to `1.66.0` (#6, #10), and `@types/node` from `25.9.9` to `25.9.13` (#5, #8).
+- Added cross-platform GitHub Actions CI covering macOS, Linux, and Windows on Node 22 and Node 24 (#4).
+
 ## v2.0.7 (2026-11-27)
 
 - Renamed user-facing labels to `Perplexity` across ACP sign-in prompts (`Sign in to Perplexity`, `Use existing Perplexity session`), the registry manifest, CLI help text, and logout messages.

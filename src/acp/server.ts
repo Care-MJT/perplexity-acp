@@ -550,7 +550,7 @@ export function createPerplexityAcpBuilder(deps: {
 export function startAcpStdioServer(options: AcpServerOptions = {}) {
   const paths = options.paths ?? getRuntimePaths();
   const daemon = options.daemon ?? new DaemonClient({ paths });
-  const version = options.version ?? '2.0.7';
+  const version = options.version ?? '2.0.8';
 
   const outputStream = Writable.toWeb(process.stdout) as WritableStream<Uint8Array>;
   const inputStream = Readable.toWeb(process.stdin) as ReadableStream<Uint8Array>;

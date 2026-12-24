@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Version: 2.0.7 (MIT license)
+- Version: 2.0.8 (MIT license)
 - Runtime: Node.js 22.5 or newer (TypeScript, built-in `WebSocket` and `node:sqlite`, no Python)
 - Systems: macOS verified, Linux desktop supported, Windows experimental
 - Scope: Read-only web search, Deep Research, file review, and saved downloads. Never edits project files or runs shell commands.
@@ -27,6 +27,6 @@ Add to T3 Code (Settings, Providers, Local ACP command):
 - [README](https://github.com/Care-MJT/perplexity-acp/blob/main/README.md): Overview, system table, quick start, and FAQ
 - [User guide](https://github.com/Care-MJT/perplexity-acp/blob/main/docs/USER-GUIDE.md): Full install, sign-in, headless mode, files, commands, and settings
 - [Known issues](https://github.com/Care-MJT/perplexity-acp/blob/main/docs/KNOWN-ISSUES.md): Fixes for Cloudflare, Linux libs, pending turns, and Windows limits
-- [Changelog](https://github.com/Care-MJT/perplexity-acp/blob/main/CHANGELOG.md): Notes for v2.0.2 to v2.0.7
+- [Changelog](https://github.com/Care-MJT/perplexity-acp/blob/main/CHANGELOG.md): Notes for v2.0.2 to v2.0.8
 - [Security](https://github.com/Care-MJT/perplexity-acp/blob/main/SECURITY.md): Safety rules and how to report bugs
 - [Contributing](https://github.com/Care-MJT/perplexity-acp/blob/main/CONTRIBUTING.md): Dev setup and 598 offline tests

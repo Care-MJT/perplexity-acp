@@ -25,9 +25,9 @@ const require = createRequire(import.meta.url);
 function getDefaultClientVersion(): string {
   try {
     const pkg = require('../../package.json') as { version?: string };
-    return typeof pkg.version === 'string' && pkg.version ? pkg.version : '2.0.7';
+    return typeof pkg.version === 'string' && pkg.version ? pkg.version : '2.0.8';
   } catch {
-    return '2.0.7';
+    return '2.0.8';
   }
 }
 

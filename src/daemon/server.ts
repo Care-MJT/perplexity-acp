@@ -96,7 +96,7 @@ export class PerplexityDaemon {
     const envIdle = Number.parseInt(process.env.PERPLEXITY_ACP_IDLE_TIMEOUT_MS || '', 10);
     this.idleTimeoutMs =
       options.idleTimeoutMs ?? (Number.isFinite(envIdle) && envIdle >= 5000 ? envIdle : 10 * 60 * 1000);
-    this.version = options.version ?? '2.0.7';
+    this.version = options.version ?? '2.0.8';
 
     ensurePrivateDir(this.paths.homeDir);
     this.logger = new RingLogger(this.paths.logPath);
